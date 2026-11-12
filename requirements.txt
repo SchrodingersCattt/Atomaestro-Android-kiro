@@ -1,0 +1,2 @@
+molcrys-kit @ git+https://github.com/SchrodingersCattt/MolCrysKit.git@16d58726a56e26ee7a2e0df98e4d84476bb081e8
+matter-vis @ git+https://github.com/SchrodingersCattt/MatterVis.git@63e81c3c74ebf750a11381b6af53124c887e84ba
