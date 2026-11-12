@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="atom_default">#FF6B6B</color>  <!-- Default red color for atoms -->
+</resources>

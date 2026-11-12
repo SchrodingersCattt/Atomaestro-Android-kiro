@@ -1,0 +1,5 @@
+{
+  "name": "android",
+  "description": "Android UI development agent for MatterVis app. Handles Android-specific UI components, file pickers, custom views, and Chaquopy Python integration for CIF file analysis and 3D atomic visualization with occupancy-based transparency.",
+  "tools": ["read", "write", "shell"]
+}

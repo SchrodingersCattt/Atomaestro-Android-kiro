@@ -7,3 +7,16 @@ MatterVis and MolCrysKit are imported from the git commits in `requirements.txt`
 ```bash
 python -m pip install -r requirements.txt
 ```
+
+## Running Unit Tests
+
+To run the pure Kotlin unit tests for snapshot rules:
+
+```bash
+./gradlew test
+```
+
+The tests verify:
+- Alpha is the site occupancy, scaled to 0–255
+- Group "1" visibility hides group "2"
+- All rules work without requiring a device or Python
