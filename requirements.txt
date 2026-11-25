@@ -1,2 +1,12 @@
-molcrys-kit @ git+https://github.com/SchrodingersCattt/MolCrysKit.git@16d58726a56e26ee7a2e0df98e4d84476bb081e8
-matter-vis @ git+https://github.com/SchrodingersCattt/MatterVis.git@ee4cb8b5aa50c7c18bb227ab9fa415e1f300beb3
+numpy==1.26.2
+# Native runtime dependencies of NumPy's Android wheel (required explicitly because pip uses --no-deps).
+# Resolved from Chaquopy's Android package index. numpy -> openblas + libcxx.
+# openblas 0.3.33 (build 2) is from chaquo.com/pypi-upstream: 0x4000 ELF LOAD alignment (16 KB pages) on
+# arm64-v8a and x86_64, and it needs only libc/libm/libdl, so chaquopy-libgfortran is no longer required.
+--extra-index-url https://chaquo.com/pypi-upstream/
+chaquopy-openblas==0.3.33
+chaquopy-libcxx==180000
+networkx==3.4.2
+click==8.1.8
+molcrys-kit==0.9.1
+atomaestro==0.0.7

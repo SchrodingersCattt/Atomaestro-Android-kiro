@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First-level navigation between the three MatterVis layers. Always visible, never scrolls away. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layerNav"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/mv_soft"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="0dp">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/layerDisplayButton"
+        style="@style/Widget.MV.Chip"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="4dp"
+        android:layout_weight="1"
+        android:checkable="true"
+        android:text="@string/layer_display" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/layerOperateButton"
+        style="@style/Widget.MV.Chip"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="4dp"
+        android:layout_weight="1"
+        android:checkable="true"
+        android:text="@string/layer_operate" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/layerAnalysisButton"
+        style="@style/Widget.MV.Chip"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:checkable="true"
+        android:text="@string/layer_analysis" />
+</LinearLayout>

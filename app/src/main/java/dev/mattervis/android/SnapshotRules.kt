@@ -5,34 +5,51 @@ package dev.mattervis.android
  * These rules encapsulate the core logic for atom alpha calculation and group visibility.
  */
 object SnapshotRules {
+
+    /** Ordered groups are never hidden by a disorder-group selection. */
+    fun isOrderedGroup(group: String): Boolean = group == "0" || group == "." || group.isEmpty()
+
+    /**
+     * Visibility inside ONE group family (the unscoped one); [selected] null means show all. Kept for callers that
+     * have no assembly; use [GroupSelection.isVisible] whenever the site's assembly is known.
+     */
+    fun isGroupVisible(group: String, selected: String?): Boolean =
+        GroupSelection.unscoped(selected).isVisible(Assembly.UNSCOPED, group)
+
+    /** Visibility of a site of [assembly] and [group] under independent per-assembly [selection]. */
+    fun isGroupVisible(group: String, assembly: String, selection: GroupSelection): Boolean =
+        selection.isVisible(assembly, group)
     
     data class AtomSnapshot(
         val x: Float,
         val y: Float,
         val z: Float,
-        val occupancy: Float,  // 0.0 to 1.0
-        val group: String
+        val occupancy: Float,  // as reported (finite); opacity is capped to 0..1 by calculateAlpha
+        val group: String,
+        val assembly: String = Assembly.UNSCOPED,
     )
     
     data class Snapshot(
         val atoms: List<AtomSnapshot>,
-        val visibleGroup: String? = null  // null means show all
+        val visibleGroup: String? = null  // null means show all (unscoped family only)
     )
     
     /**
-     * Paint alpha is the occupancy. 1.0 occupancy is fully opaque.
+     * Paint alpha is the occupancy. 1.0 occupancy is fully opaque. A reported occupancy outside 0..1 (e.g. 1.02(1))
+     * is kept as-is in the model; only this opacity is capped to the drawable range.
      */
     fun calculateAlpha(occupancy: Float): Int {
-        require(occupancy in 0.0f..1.0f) { "Occupancy must be between 0.0 and 1.0" }
-        return (occupancy * 255f).toInt().coerceIn(0, 255)
+        require(occupancy.isFinite()) { "Occupancy must be finite" }
+        return (occupancy.coerceIn(0.0f, 1.0f) * 255f).toInt().coerceIn(0, 255)
     }
     
     /**
      * Rule 2: When showing a specific group, atoms from other groups should be hidden
-     * Visibility check: atom is visible if visibleGroup is null OR atom.group == visibleGroup
+     * Ordered groups "0", ".", and "" should stay visible regardless of visibleGroup
+     * Visibility check: atom is visible if visibleGroup is null OR atom.group == visibleGroup OR atom.group is ordered
      */
     fun isAtomVisible(atom: AtomSnapshot, visibleGroup: String?): Boolean {
-        return visibleGroup == null || atom.group == visibleGroup
+        return isGroupVisible(atom.group, visibleGroup)
     }
     
     /**
@@ -55,15 +72,16 @@ object SnapshotRules {
     /**
      * Rule 4: Group "1" visibility should hide group "2"
      * When visibleGroup == "1", atoms with group "2" should not be visible
+     * Ordered groups should remain visible
      */
     fun validateGroupOneHidesGroupTwo(snapshot: Snapshot): Boolean {
         if (snapshot.visibleGroup != "1") return true
         
         return snapshot.atoms.all { atom ->
-            if (atom.group == "2") {
-                !isAtomVisible(atom, "1")  // Should be false when showing group 1
-            } else {
-                true
+            when (atom.group) {
+                "2" -> !isAtomVisible(atom, "1")  // Should be false when showing group 1
+                in listOf("0", ".", "") -> isAtomVisible(atom, "1")  // Ordered groups should be visible
+                else -> true
             }
         }
     }
@@ -78,6 +96,10 @@ object SnapshotRules {
                 AtomSnapshot(x = 1f, y = 0f, z = 0f, occupancy = 0.5f, group = "1"),
                 AtomSnapshot(x = 0f, y = 1f, z = 0f, occupancy = 0.8f, group = "2"),
                 AtomSnapshot(x = 0f, y = 0f, z = 1f, occupancy = 0.3f, group = "2"),
+                // Ordered groups that should stay visible
+                AtomSnapshot(x = 2f, y = 0f, z = 0f, occupancy = 0.9f, group = "0"),
+                AtomSnapshot(x = 0f, y = 2f, z = 0f, occupancy = 0.7f, group = "."),
+                AtomSnapshot(x = 0f, y = 0f, z = 2f, occupancy = 0.6f, group = ""),
             ),
             visibleGroup = "1"
         )

@@ -32,18 +32,30 @@ class SnapshotRulesTest {
     fun testIsAtomVisible() {
         val atomGroup1 = SnapshotRules.AtomSnapshot(0f, 0f, 0f, 1.0f, "1")
         val atomGroup2 = SnapshotRules.AtomSnapshot(1f, 0f, 0f, 0.5f, "2")
+        val atomGroup0 = SnapshotRules.AtomSnapshot(0f, 1f, 0f, 0.8f, "0")
+        val atomGroupDot = SnapshotRules.AtomSnapshot(1f, 1f, 0f, 0.6f, ".")
+        val atomGroupEmpty = SnapshotRules.AtomSnapshot(0f, 0f, 1f, 0.7f, "")
         
         // When visibleGroup is null, all atoms should be visible
         assertTrue(SnapshotRules.isAtomVisible(atomGroup1, null))
         assertTrue(SnapshotRules.isAtomVisible(atomGroup2, null))
+        assertTrue(SnapshotRules.isAtomVisible(atomGroup0, null))
+        assertTrue(SnapshotRules.isAtomVisible(atomGroupDot, null))
+        assertTrue(SnapshotRules.isAtomVisible(atomGroupEmpty, null))
         
-        // When showing group "1", only group 1 atoms should be visible
+        // When showing group "1", only group 1 atoms and ordered groups should be visible
         assertTrue(SnapshotRules.isAtomVisible(atomGroup1, "1"))
         assertFalse(SnapshotRules.isAtomVisible(atomGroup2, "1"))
+        assertTrue(SnapshotRules.isAtomVisible(atomGroup0, "1"))
+        assertTrue(SnapshotRules.isAtomVisible(atomGroupDot, "1"))
+        assertTrue(SnapshotRules.isAtomVisible(atomGroupEmpty, "1"))
         
-        // When showing group "2", only group 2 atoms should be visible
+        // When showing group "2", only group 2 atoms and ordered groups should be visible
         assertFalse(SnapshotRules.isAtomVisible(atomGroup1, "2"))
         assertTrue(SnapshotRules.isAtomVisible(atomGroup2, "2"))
+        assertTrue(SnapshotRules.isAtomVisible(atomGroup0, "2"))
+        assertTrue(SnapshotRules.isAtomVisible(atomGroupDot, "2"))
+        assertTrue(SnapshotRules.isAtomVisible(atomGroupEmpty, "2"))
     }
     
     @Test
@@ -65,16 +77,17 @@ class SnapshotRulesTest {
     
     @Test
     fun testValidateGroupOneHidesGroupTwo() {
-        // Test with group 1 visible - group 2 should be hidden
+        // Test with group 1 visible - group 2 should be hidden, ordered groups should be visible
         val snapshotGroup1Visible = SnapshotRules.Snapshot(
             atoms = listOf(
                 SnapshotRules.AtomSnapshot(0f, 0f, 0f, 1.0f, "1"),
                 SnapshotRules.AtomSnapshot(1f, 0f, 0f, 0.5f, "2"),
+                SnapshotRules.AtomSnapshot(2f, 0f, 0f, 0.8f, "0"),
             ),
             visibleGroup = "1"
         )
         
-        assertTrue("Group 2 should be hidden when showing group 1",
+        assertTrue("Group 2 should be hidden when showing group 1, ordered groups visible",
             SnapshotRules.validateGroupOneHidesGroupTwo(snapshotGroup1Visible))
         
         // Test with null visibleGroup - rule should pass
@@ -92,7 +105,7 @@ class SnapshotRulesTest {
     fun testCreateTestSnapshot() {
         val testSnapshot = SnapshotRules.createTestSnapshot()
         
-        assertEquals("Test snapshot should have 4 atoms", 4, testSnapshot.atoms.size)
+        assertEquals("Test snapshot should have 7 atoms", 7, testSnapshot.atoms.size)
         assertEquals("Test snapshot should show group 1", "1", testSnapshot.visibleGroup)
         
         // Verify atom properties
@@ -111,6 +124,19 @@ class SnapshotRulesTest {
         val atom4 = testSnapshot.atoms[3]
         assertEquals(0.3f, atom4.occupancy)
         assertEquals("2", atom4.group)
+        
+        // Verify ordered groups
+        val atom5 = testSnapshot.atoms[4]
+        assertEquals(0.9f, atom5.occupancy)
+        assertEquals("0", atom5.group)
+        
+        val atom6 = testSnapshot.atoms[5]
+        assertEquals(0.7f, atom6.occupancy)
+        assertEquals(".", atom6.group)
+        
+        val atom7 = testSnapshot.atoms[6]
+        assertEquals(0.6f, atom7.occupancy)
+        assertEquals("", atom7.group)
     }
     
     @Test

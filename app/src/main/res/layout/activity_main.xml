@@ -1,79 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/mv_soft"
     android:orientation="vertical"
-    android:padding="16dp"
     tools:context=".MainActivity">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="MatterVis Android"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:gravity="center"
-        android:layout_marginBottom="16dp" />
+    <include layout="@layout/view_header" />
 
-    <Button
-        android:id="@+id/openCifButton"
+    <View
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Open CIF File"
-        android:layout_marginBottom="8dp" />
+        android:layout_height="1dp"
+        android:background="@color/mv_line" />
 
-    <dev.mattervis.android.AtomView
-        android:id="@+id/atomView"
+    <include
+        layout="@layout/view_viewport"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="@android:color/black"
-        android:layout_marginBottom="16dp" />
+        android:layout_weight="1" />
 
-    <LinearLayout
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/mv_line" />
+
+    <include layout="@layout/view_nav" />
+
+    <dev.mattervis.android.BoundedScrollView
+        android:id="@+id/controlsScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="8dp">
+        android:background="@color/mv_soft"
+        android:fadeScrollbars="false"
+        android:fillViewport="false"
+        android:scrollbarStyle="outsideOverlay"
+        android:scrollbars="vertical">
 
-        <Button
-            android:id="@+id/showGroup1Button"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Show Group 1"
-            android:enabled="false"
-            android:layout_marginEnd="4dp" />
-
-        <Button
-            android:id="@+id/showAllButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Show All"
-            android:enabled="false"
-            android:layout_marginStart="4dp" />
-
-    </LinearLayout>
-
-    <Button
-        android:id="@+id/commitMajorButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Commit Major Component"
-        android:enabled="false"
-        android:layout_marginBottom="8dp" />
-
-    <TextView
-        android:id="@+id/errorTextView"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="No CIF file loaded"
-        android:textSize="14sp"
-        android:padding="8dp"
-        android:background="@android:color/transparent"
-        android:textColor="@android:color/holo_red_dark" />
-
+        <include layout="@layout/view_controls" />
+    </dev.mattervis.android.BoundedScrollView>
 </LinearLayout>

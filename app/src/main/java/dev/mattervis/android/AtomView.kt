@@ -1,224 +1,229 @@
 package dev.mattervis.android
 
 import android.content.Context
-import android.graphics.*
+import android.opengl.GLSurfaceView
 import android.util.AttributeSet
+import android.view.GestureDetector
 import android.view.MotionEvent
-import android.view.View
-import kotlin.math.*
+import android.view.ScaleGestureDetector
+import android.view.ViewConfiguration
+import androidx.core.view.ViewCompat
+import kotlin.math.abs
 
+/**
+ * GPU ball-and-stick viewer (OpenGL ES 3.0, white MatterVis canvas). Geometry preparation lives in
+ * [SceneModel] / [FrameBatcher] and orientation / zoom rules in [ViewTransform]; this class only owns the
+ * GL surface, touch handling and accessibility actions. Dragging never triggers analysis.
+ *
+ * Gestures: one finger rotates, pinch zooms, double tap resets the view. A pinch never also rotates, and
+ * lifting one finger of a pinch re-baselines the remaining finger so the structure does not jump.
+ */
 class AtomView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0
-) : View(context, attrs, defStyleAttr) {
+) : GLSurfaceView(context, attrs) {
 
-    data class Atom(
-        val x: Float,
-        val y: Float,
-        val z: Float,
-        val radius: Float,
-        val color: Int,
-        val occupancy: Float,  // 0.0 to 1.0
-        val group: String
-    )
-    
-    data class Bond(
-        val fromAtom: Atom,
-        val toAtom: Atom
-    )
+    private val view = ViewTransform()
+    private var scene: SceneModel? = null
+    private var structure: Structure? = null
+    private var selection: GroupSelection = GroupSelection.ALL
+    private var reserveGizmo = false
 
-    private var atoms: List<Atom> = emptyList()
-    private var bonds: List<Bond> = emptyList()
-    private var visibleGroup: String? = null  // null means show all
-    
-    private var rotationX = 0f
-    private var rotationY = 0f
+    @Volatile
+    private var renderState: RenderState? = null
+
+    /** Called on the UI thread whenever orientation, zoom or the structure changes (used by the axis key). */
+    var onViewChanged: (() -> Unit)? = null
+
+    /** Called on the UI thread if the GPU path fails (e.g. shader compilation). */
+    var onRenderFailure: ((String) -> Unit)? = null
+
+    private var activePointer = MotionEvent.INVALID_POINTER_ID
     private var lastX = 0f
     private var lastY = 0f
-    
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-        strokeWidth = 4f
-    }
-    
-    private val bondPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 3f
-        color = Color.DKGRAY
-    }
-    
-    private val projectionMatrix = Matrix3D()
-    
-    fun setStructure(atoms: List<Atom>, bonds: List<Bond>) {
-        this.atoms = atoms
-        this.bonds = bonds
-        invalidate()
-    }
-    
-    fun showGroup(group: String?) {
-        visibleGroup = group
-        invalidate()
-    }
-    
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        
-        if (atoms.isEmpty()) {
-            // Draw placeholder when no atoms
-            paint.color = Color.LTGRAY
-            paint.textSize = 48f
-            paint.textAlign = Paint.Align.CENTER
-            canvas.drawText("No CIF loaded", width / 2f, height / 2f, paint)
-            return
+    private var travel = 0f
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+
+    private val scaleDetector = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScale(detector: ScaleGestureDetector): Boolean {
+            if (view.scaleBy(detector.scaleFactor)) publish()
+            return true
         }
-        
-        // Setup projection
-        projectionMatrix.setIdentity()
-        projectionMatrix.rotateX(rotationX)
-        projectionMatrix.rotateY(rotationY)
-        
-        // Scale to fit view
-        val scale = min(width, height) / 4f
-        projectionMatrix.translate(0f, 0f, 3f)  // Move away from camera
-        projectionMatrix.scale(scale, scale, scale)
-        
-        // Draw bonds first (behind atoms)
-        for (bond in bonds) {
-            if (isAtomVisible(bond.fromAtom) && isAtomVisible(bond.toAtom)) {
-                val p1 = projectAtom(bond.fromAtom)
-                val p2 = projectAtom(bond.toAtom)
-                canvas.drawLine(p1.x, p1.y, p2.x, p2.y, bondPaint)
-            }
+    })
+
+    private val doubleTapDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDoubleTap(e: MotionEvent): Boolean {
+            resetView()
+            return true
         }
-        
-        // Draw atoms
-        for (atom in atoms) {
-            if (!isAtomVisible(atom)) continue
-            
-            val projected = projectAtom(atom)
-            paint.color = atom.color
-            
-            // Set alpha from occupancy. A fully occupied site is opaque.
-            val alpha = (atom.occupancy * 255f).toInt().coerceIn(0, 255)
-            paint.alpha = alpha
-            
-            canvas.drawCircle(projected.x, projected.y, atom.radius, paint)
+    })
+
+    init {
+        setEGLContextClientVersion(3)
+        setEGLConfigChooser(MatterVisConfigChooser())
+        setPreserveEGLContextOnPause(true)
+        setRenderer(
+            MatterVisRenderer(
+                { renderState },
+                { message -> post { onRenderFailure?.invoke(message) } },
+                GizmoInset.sizePx(resources.displayMetrics.density),
+                GizmoInset.marginPx(resources.displayMetrics.density),
+            ),
+        )
+        renderMode = RENDERMODE_WHEN_DIRTY
+        publish()
+        installAccessibilityActions()
+    }
+
+    /**
+     * Replaces the displayed structure and/or display mode; a change of either rebuilds the scene and resets the
+     * view. Display geometry only: [newStructure] is never modified, so switching modes cannot alter the source,
+     * the committed result or an export. Unit cell falls back to As loaded when the cell is missing or invalid.
+     */
+    fun setContent(newStructure: Structure?, requestedMode: DisplayMode) {
+        // A pending camera is consumed by the first render only, whether or not it applies.
+        val pending = pendingCamera
+        pendingCamera = null
+        val mode = DisplayMode.effective(newStructure, requestedMode)
+        if (newStructure === structure && mode == (scene?.mode ?: mode)) return
+        structure = newStructure
+        val model = newStructure?.let { SceneModel(it, mode) }
+        scene = model
+        val tilt = model?.homeTilt() ?: (0f to 0f)
+        view.setHome(model?.homeRotation(), tilt.first, tilt.second)
+        view.reset()
+        if (pending != null && pending.matches(newStructure, mode)) view.restoreSnapshot(pending.view)
+        publish()
+    }
+
+    /** One-shot camera to apply on the next [setContent] if it is for the same structure and effective mode. */
+    internal var pendingCamera: CameraSnapshot? = null
+
+    /** Rotation and zoom of the loaded structure, or null when nothing is shown. */
+    internal fun captureCamera(): CameraSnapshot? {
+        val s = structure ?: return null
+        val m = scene?.mode ?: return null
+        return CameraSnapshot(s, m, view.takeSnapshot())
+    }
+
+    /** Local visibility only: independent group choice per assembly; ordered sites are always kept. */
+    fun showGroups(newSelection: GroupSelection) {
+        if (newSelection == selection) return
+        selection = newSelection
+        publish()
+    }
+
+    fun resetView() {
+        view.reset()
+        publish()
+    }
+
+    fun fitView() {
+        view.fit()
+        publish()
+    }
+
+    fun zoomBy(factor: Float) {
+        if (view.scaleBy(factor)) publish()
+    }
+
+    fun rotateBy(yaw: Float, pitch: Float) {
+        if (view.rotateScreen(yaw, pitch)) publish()
+    }
+
+    /** Current row-major 3x3 orientation (for the axis key). */
+    fun copyRotation(out: FloatArray) = view.copyRotation(out)
+
+    /** Unit lattice directions a, b, c in structure space, or null when the file reports no cell. */
+    val cellAxes: Array<FloatArray>? get() = scene?.cellAxes
+
+    private fun publish() {
+        val rotation = FloatArray(9)
+        view.copyRotation(rotation)
+        val current = scene
+        val extents = if (current != null && current.mode == DisplayMode.UNIT_CELL) {
+            FloatArray(2).also { current.fitExtents(rotation, it) }
+        } else {
+            null
         }
+        renderState = RenderState(current, selection, rotation, view.zoom, extents, reserveGizmo)
+        requestRender()
+        onViewChanged?.invoke()
     }
-    
-    private fun isAtomVisible(atom: Atom): Boolean {
-        return visibleGroup == null || atom.group == visibleGroup
+
+    /**
+     * Reserve the lower-left (portrait: bottom strip, landscape: left strip) inset for the axis key, so the structure
+     * and cell outline are fitted into the remaining scene viewport. Display only; never touches the structure.
+     */
+    fun setReserveGizmo(reserve: Boolean) {
+        if (reserve == reserveGizmo) return
+        reserveGizmo = reserve
+        publish()
     }
-    
-    private fun projectAtom(atom: Atom): PointF {
-        val point = projectionMatrix.transform(atom.x, atom.y, atom.z)
-        // Perspective projection
-        val z = point.z + 5f  // Add some depth
-        val scale = 1f / z
-        val screenX = width / 2f + point.x * scale * width / 2f
-        val screenY = height / 2f + point.y * scale * height / 2f
-        return PointF(screenX, screenY)
-    }
-    
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        when (event.action) {
+        scaleDetector.onTouchEvent(event)
+        doubleTapDetector.onTouchEvent(event)
+        when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                activePointer = event.getPointerId(0)
                 lastX = event.x
                 lastY = event.y
-                return true
+                travel = 0f
+                parent?.requestDisallowInterceptTouchEvent(true)
             }
+            MotionEvent.ACTION_POINTER_DOWN -> activePointer = MotionEvent.INVALID_POINTER_ID
             MotionEvent.ACTION_MOVE -> {
-                val dx = event.x - lastX
-                val dy = event.y - lastY
-                
-                rotationY += dx * 0.01f
-                rotationX += dy * 0.01f
-                
-                // Keep rotation within reasonable bounds
-                rotationX = rotationX.coerceIn(-PI.toFloat() / 2f, PI.toFloat() / 2f)
-                
-                lastX = event.x
-                lastY = event.y
-                invalidate()
-                return true
-            }
-        }
-        return super.onTouchEvent(event)
-    }
-    
-    inner class Matrix3D {
-        private val m = FloatArray(16)
-        
-        init {
-            setIdentity()
-        }
-        
-        fun setIdentity() {
-            m.fill(0f)
-            m[0] = 1f; m[5] = 1f; m[10] = 1f; m[15] = 1f
-        }
-        
-        fun rotateX(angle: Float) {
-            val c = cos(angle)
-            val s = sin(angle)
-            val temp = Matrix3D()
-            temp.setIdentity()
-            temp.m[5] = c; temp.m[6] = -s
-            temp.m[9] = s; temp.m[10] = c
-            multiply(temp)
-        }
-        
-        fun rotateY(angle: Float) {
-            val c = cos(angle)
-            val s = sin(angle)
-            val temp = Matrix3D()
-            temp.setIdentity()
-            temp.m[0] = c; temp.m[2] = s
-            temp.m[8] = -s; temp.m[10] = c
-            multiply(temp)
-        }
-        
-        fun translate(x: Float, y: Float, z: Float) {
-            val temp = Matrix3D()
-            temp.setIdentity()
-            temp.m[12] = x
-            temp.m[13] = y
-            temp.m[14] = z
-            multiply(temp)
-        }
-        
-        fun scale(sx: Float, sy: Float, sz: Float) {
-            val temp = Matrix3D()
-            temp.setIdentity()
-            temp.m[0] = sx
-            temp.m[5] = sy
-            temp.m[10] = sz
-            multiply(temp)
-        }
-        
-        private fun multiply(other: Matrix3D) {
-            val result = FloatArray(16)
-            for (i in 0 until 4) {
-                for (j in 0 until 4) {
-                    var sum = 0f
-                    for (k in 0 until 4) {
-                        sum += m[i * 4 + k] * other.m[k * 4 + j]
+                if (event.pointerCount == 1 && !scaleDetector.isInProgress) {
+                    val i = event.findPointerIndex(activePointer)
+                    if (i >= 0) {
+                        val dx = event.getX(i) - lastX
+                        val dy = event.getY(i) - lastY
+                        lastX = event.getX(i)
+                        lastY = event.getY(i)
+                        travel += abs(dx) + abs(dy)
+                        if (view.dragBy(dx, dy, minOf(width, height).toFloat())) publish()
                     }
-                    result[i * 4 + j] = sum
                 }
             }
-            System.arraycopy(result, 0, m, 0, 16)
+            MotionEvent.ACTION_POINTER_UP -> {
+                // Hand the drag to the finger that stays down, starting from where it is now.
+                if (event.pointerCount == 2) {
+                    val remaining = if (event.actionIndex == 0) 1 else 0
+                    activePointer = event.getPointerId(remaining)
+                    lastX = event.getX(remaining)
+                    lastY = event.getY(remaining)
+                } else {
+                    activePointer = MotionEvent.INVALID_POINTER_ID
+                }
+            }
+            MotionEvent.ACTION_UP -> {
+                parent?.requestDisallowInterceptTouchEvent(false)
+                if (travel < touchSlop) performClick()
+                activePointer = MotionEvent.INVALID_POINTER_ID
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                parent?.requestDisallowInterceptTouchEvent(false)
+                activePointer = MotionEvent.INVALID_POINTER_ID
+            }
         }
-        
-        fun transform(x: Float, y: Float, z: Float): Point3D {
-            val px = m[0] * x + m[4] * y + m[8] * z + m[12]
-            val py = m[1] * x + m[5] * y + m[9] * z + m[13]
-            val pz = m[2] * x + m[6] * y + m[10] * z + m[14]
-            val w = m[3] * x + m[7] * y + m[11] * z + m[15]
-            return Point3D(px / w, py / w, pz / w)
-        }
+        return true
     }
-    
-    data class Point3D(val x: Float, val y: Float, val z: Float)
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
+
+    /** TalkBack / switch access can do everything a gesture can. */
+    private fun installAccessibilityActions() {
+        val step = 0.35f
+        ViewCompat.addAccessibilityAction(this, context.getString(R.string.action_rotate_left)) { _, _ -> rotateBy(-step, 0f); true }
+        ViewCompat.addAccessibilityAction(this, context.getString(R.string.action_rotate_right)) { _, _ -> rotateBy(step, 0f); true }
+        ViewCompat.addAccessibilityAction(this, context.getString(R.string.action_rotate_up)) { _, _ -> rotateBy(0f, -step); true }
+        ViewCompat.addAccessibilityAction(this, context.getString(R.string.action_rotate_down)) { _, _ -> rotateBy(0f, step); true }
+        ViewCompat.addAccessibilityAction(this, context.getString(R.string.action_zoom_in)) { _, _ -> zoomBy(1.25f); true }
+        ViewCompat.addAccessibilityAction(this, context.getString(R.string.action_zoom_out)) { _, _ -> zoomBy(0.8f); true }
+        ViewCompat.addAccessibilityAction(this, context.getString(R.string.reset_view_description)) { _, _ -> resetView(); true }
+    }
 }

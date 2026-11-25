@@ -1,0 +1,55 @@
+data_synthetic_split_chlorine
+# ORIGINAL SYNTHETIC DEMONSTRATION STRUCTURE for the Atomaestro "Try example" button.
+# Invented for this app. It is NOT experimental data, NOT a deposited or published
+# crystal structure, and NOT derived from any database entry (no CCDC / CSD content).
+# Geometry: a flat six-membered carbon ring (ideal hexagon, C-C 1.39 A, C-H 1.08 A)
+# in the xy plane with one chloromethyl side chain (C-C 1.51 A, C-Cl 1.78 A, C-H 1.09 A).
+# The ring, the CH2 carbon and the five ring hydrogens are fully ordered. The chlorine
+# and the two CH2 hydrogens take one of two mirror-related conformations about the
+# ring-CH2 bond: Cl above the ring plane (group 1, occupancy 0.65) or Cl below it
+# (group 2, occupancy 0.35). One molecule sits alone in a P 1 cell, far from its images.
+# The file name is kept from the earlier example; it no longer describes the content.
+_chemical_name_common 'synthetic chloromethyl-ring demonstration (not a real compound)'
+_chemical_formula_sum 'C7 H7 Cl'
+_cell_formula_units_Z 1
+_space_group_IT_number 1
+_space_group_name_H-M_alt 'P 1'
+_cell_length_a 11.000
+_cell_length_b 9.000
+_cell_length_c 8.000
+_cell_angle_alpha 90
+_cell_angle_beta 90
+_cell_angle_gamma 90
+
+loop_
+_space_group_symop_id
+_space_group_symop_operation_xyz
+1 x,y,z
+
+loop_
+_atom_site_label
+_atom_site_type_symbol
+_atom_site_fract_x
+_atom_site_fract_y
+_atom_site_fract_z
+_atom_site_occupancy
+_atom_site_disorder_assembly
+_atom_site_disorder_group
+C1 C 0.62636 0.50000 0.50000 1.00 . .
+C2 C 0.56318 0.63378 0.50000 1.00 . .
+C3 C 0.43682 0.63378 0.50000 1.00 . .
+C4 C 0.37364 0.50000 0.50000 1.00 . .
+C5 C 0.43682 0.36622 0.50000 1.00 . .
+C6 C 0.56318 0.36622 0.50000 1.00 . .
+C7 C 0.76364 0.50000 0.50000 1.00 . .
+H2 H 0.61227 0.73767 0.50000 1.00 . .
+H3 H 0.38773 0.73767 0.50000 1.00 . .
+H4 H 0.27545 0.50000 0.50000 1.00 . .
+H5 H 0.38773 0.26233 0.50000 1.00 . .
+H6 H 0.61227 0.26233 0.50000 1.00 . .
+Cl1A Cl 0.81764 0.50000 0.70973 0.65 A 1
+H7A H 0.79671 0.40112 0.43578 0.65 A 1
+H7B H 0.79671 0.59888 0.43578 0.65 A 1
+Cl1B Cl 0.81764 0.50000 0.29028 0.35 A 2
+H7C H 0.79671 0.59888 0.56422 0.35 A 2
+H7D H 0.79671 0.40112 0.56422 0.35 A 2

@@ -1,4 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="atom_default">#FF6B6B</color>  <!-- Default red color for atoms -->
+    <!-- Muted palette. Contrast (WCAG), computed from these values: ink on slate 13:1; muted on slate 6.3:1;
+         accent_strong on slate 4.9:1 and on white 5.9:1; ink on accent fill 7.6:1; error on slate 5.5:1;
+         control stroke on slate 3.2:1 (non-text). The tests in ShellThemeTest recompute these. -->
+    <!-- Shell palette: dark navy ink, muted slate surfaces, soft blue for actionable controls.
+         Element (CPK / MatterVis) colours live in ElementStyle.kt and are not affected by it. -->
+    <color name="atom_default">#2F5FC4</color>
+    <color name="mv_ink">#14213D</color>
+    <color name="mv_muted">#475569</color>
+    <!-- Dividers only (decorative). -->
+    <color name="mv_line">#C4CEDB</color>
+    <!-- Boundary of an interactive control (needs 3:1 against the slate surface). -->
+    <color name="mv_control_stroke">#6F83A0</color>
+    <!-- Muted slate shell background (header, navigation, control panel). -->
+    <color name="mv_soft">#E6EBF2</color>
+    <!-- Raised surface for unselected chips and text fields. -->
+    <color name="mv_panel">#F4F7FB</color>
+    <!-- Brighter soft blue: fill of actionable controls (carries dark ink text). -->
+    <color name="mv_accent">#8DB4F5</color>
+    <!-- Deeper blue for text, strokes and indicators of selected / outlined controls on slate. -->
+    <color name="mv_accent_strong">#2F5FC4</color>
+    <color name="mv_accent_soft">#D3E2FB</color>
+    <color name="mv_error">#B42318</color>
+    <color name="mv_disabled_bg">#D5DCE6</color>
+    <color name="mv_disabled_fg">#5F6B7C</color>
 </resources>

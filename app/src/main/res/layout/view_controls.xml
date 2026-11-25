@@ -1,0 +1,546 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp">
+
+    <!-- DISPLAY layer: view-only. Nothing here calls Python or changes the snapshot. -->
+    <LinearLayout
+        android:id="@+id/displayPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/displaySection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/MV.Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/display_label" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/unitCellModeButton"
+                    style="@style/Widget.MV.Chip"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:checkable="true"
+                    android:contentDescription="@string/unit_cell_description"
+                    android:text="@string/unit_cell" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/asLoadedModeButton"
+                    style="@style/Widget.MV.Chip"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checkable="true"
+                    android:contentDescription="@string/as_loaded_description"
+                    android:text="@string/as_loaded" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Nested control: only present when the structure reports disorder groups. -->
+        <LinearLayout
+            android:id="@+id/groupSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- Generic, initially collapsed subsection; not a top-level surface. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/appearanceToggle"
+                style="@style/Widget.MV.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/structure_appearance_collapsed_description"
+                android:text="@string/structure_appearance_collapsed" />
+
+            <LinearLayout
+                android:id="@+id/appearanceBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/MV.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/disorder_label" />
+
+                <!-- One chip row per disorder assembly, built in code. -->
+                <LinearLayout
+                    android:id="@+id/groupContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            style="@style/MV.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/camera_label" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/resetViewButton"
+                style="@style/Widget.MV.Button.Outlined"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/reset_view_description"
+                android:text="@string/reset_view" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/fitViewButton"
+                style="@style/Widget.MV.Button.Outlined"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/fit_view_description"
+                android:text="@string/fit_view" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/axesToggleButton"
+                style="@style/Widget.MV.Chip"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:checkable="true"
+                android:contentDescription="@string/axes_description"
+                android:text="@string/axes" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- OPERATE layer: generate ordered candidates, preview them, export. Never touches the loaded source. -->
+    <LinearLayout
+        android:id="@+id/operatePanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/operateHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="4dp"
+            android:text="@string/operate_hint"
+            android:textColor="@color/mv_muted"
+            android:textSize="13sp" />
+
+        <TextView
+            style="@style/MV.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/method_label" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/enumerateModeButton"
+                style="@style/Widget.MV.Chip"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:checkable="true"
+                android:contentDescription="@string/enumerate_description"
+                android:text="@string/enumerate" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/randomModeButton"
+                style="@style/Widget.MV.Chip"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:checkable="true"
+                android:contentDescription="@string/random_description"
+                android:text="@string/random_mode" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/modeExplanation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="2dp"
+            android:textColor="@color/mv_muted"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/countLayout"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:hint="@string/count_hint"
+                app:helperText="@string/count_helper">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/countInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:inputType="number"
+                    android:maxLength="4"
+                    android:minHeight="48dp"
+                    android:singleLine="true" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/seedLayout"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:hint="@string/seed_hint"
+                android:visibility="gone"
+                app:helperText="@string/seed_helper">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/seedInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:inputType="number"
+                    android:maxLength="10"
+                    android:minHeight="48dp"
+                    android:singleLine="true" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <!-- Primary action first, so it is visible without scrolling on a typical portrait phone. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingTop="4dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/generateButton"
+                style="@style/Widget.MV.Button"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:enabled="false"
+                android:text="@string/generate_candidates" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cancelGenerationButton"
+                style="@style/Widget.MV.Button.Outlined"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/cancel_generation_description"
+                android:text="@string/cancel_generation"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/operateProgress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:indeterminate="true"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/solverNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:paddingTop="2dp"
+            android:textColor="@color/mv_muted"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/generationError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:paddingTop="2dp"
+            android:textColor="@color/mv_error"
+            android:textIsSelectable="true"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <!-- Collapsed by default: neither option is ever switched on for the user. The fixed limits live here too. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/advancedToggle"
+            style="@style/Widget.MV.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/advanced_collapsed" />
+
+        <LinearLayout
+            android:id="@+id/advancedBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <CheckBox
+                android:id="@+id/independentCheck"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/independent_assemblies" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="32dp"
+                android:text="@string/independent_assemblies_help"
+                android:textColor="@color/mv_muted"
+                android:textSize="12sp" />
+
+            <CheckBox
+                android:id="@+id/coupledCheck"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/couple_symmetry_copies" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="32dp"
+                android:text="@string/couple_symmetry_copies_help"
+                android:textColor="@color/mv_muted"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/limitsText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="6dp"
+                android:textColor="@color/mv_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Compact result line (counts only); hidden until a generation has produced something. -->
+        <LinearLayout
+            android:id="@+id/resultSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/resultHeading"
+                style="@style/MV.Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:text="@string/result_label" />
+
+            <TextView
+                android:id="@+id/resultSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/mv_ink"
+                android:textIsSelectable="true"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/MV.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp"
+            android:text="@string/preview_label" />
+
+        <TextView
+            android:id="@+id/previewStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/mv_ink"
+            android:textSize="13sp" />
+
+        <!-- Source row, restored-result row and one row per candidate; built in code. -->
+        <LinearLayout
+            android:id="@+id/candidateContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <TextView
+            style="@style/MV.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp"
+            android:text="@string/export_label" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/exportSelectedButton"
+                style="@style/Widget.MV.Button.Outlined"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:enabled="false"
+                android:text="@string/export_selected" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/exportAllButton"
+                style="@style/Widget.MV.Button.Outlined"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:enabled="false"
+                android:text="@string/export_all_zip" />
+        </LinearLayout>
+
+        <!-- Only for a session restored from an earlier version that had a committed result. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/exportLegacyButton"
+            style="@style/Widget.MV.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/export_restored"
+            android:visibility="gone" />
+
+        <!-- Below the actions: the warning count is on the toggle; the full original text is one tap away. -->
+        <LinearLayout
+            android:id="@+id/resultDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/warningsToggle"
+                style="@style/Widget.MV.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/mv_error"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/warningsText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="4dp"
+                android:textColor="@color/mv_ink"
+                android:textIsSelectable="true"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/runDetailsToggle"
+                style="@style/Widget.MV.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/runDetailsText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="4dp"
+                android:textColor="@color/mv_ink"
+                android:textIsSelectable="true"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ANALYSIS layer: read-only facts, filled from the current snapshot. -->
+    <LinearLayout
+        android:id="@+id/analysisPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/analysisEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:text="@string/analysis_empty"
+            android:textColor="@color/mv_muted"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:id="@+id/analysisContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Status / error line (live region): load results, commit and export outcomes, retry hints. -->
+    <TextView
+        android:id="@+id/errorTextView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:minHeight="20dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="4dp"
+        android:text="@string/no_cif_loaded"
+        android:textColor="@color/mv_muted"
+        android:textSize="13sp" />
+
+    <!-- Generic recovery action; visible only when a saved session can be retried. -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/retryRecoveryButton"
+        style="@style/Widget.MV.Button.Outlined"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/retry_recovery_description"
+        android:text="@string/retry_recovery"
+        android:visibility="gone" />
+</LinearLayout>

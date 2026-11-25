@@ -1,0 +1,2 @@
+# The bundled demo CIF is an original synthetic file with LF line endings; keep it byte-stable (no EOL conversion).
+app/src/main/assets/demo/*.cif -text
