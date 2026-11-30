@@ -1,4 +1,22 @@
-# Atomaestro Android
+# Atomaestro for Android
+
+**Open, inspect, and edit crystal structures on your phone. Send back a new file without changing the original.**
+
+Kiroween 2026 · Frankenstein · [Devpost entry](https://devpost.com/software/atomaestro-for-android) · [Demo video](https://www.youtube.com/watch?v=9gryY_cOVHw)
+
+## Try the judge build
+
+1. Download the [v1.0.5 APK](https://github.com/SchrodingersCattt/Atomaestro-Android-kiro/releases/download/v1.0.5/Atomaestro-Android-1.0.5-Kiroween-debug.apk) and the [separate demo CIF](https://github.com/SchrodingersCattt/Atomaestro-Android-kiro/releases/download/v1.0.5/Atomaestro-LH5464-demo.cif). Use Android 7.0+ with OpenGL ES 3.0 and an arm64-v8a or x86_64 device. No account required. The APK is a debug-signed sideload build; if Android rejects an update to an older install, use a clean test device rather than deleting your existing data.
+2. In Atomaestro, choose **Open CIF** and select the downloaded file. Go to **Operate → Enumerate → Generate candidates** with the defaults. Tap 001 and 004 to compare two arrangements.
+3. Select 004, tap **Export selected CIF**, save under a new name, then reopen the export. It's an alternative ordered candidate for review, not a simulation recommendation. The source stays untouched.
+
+The [release page](https://github.com/SchrodingersCattt/Atomaestro-Android-kiro/releases/tag/v1.0.5) has checksums, exact APK source and sample attribution. The release CIF is the published-coordinate reconstruction shown in the video, not the bundled synthetic example.
+
+## What Kiro changed
+
+We connected a new Kotlin Android workflow to the existing Atomaestro and MolCrysKit Python libraries. We used Kiro CLI and the [CIF disorder spec](https://github.com/SchrodingersCattt/Atomaestro-Android-kiro/blob/v1.0.5/.kiro/specs/cif-disorder.md#5-disorder-candidates-preview-and-export-operate-layer) to keep **preview** separate from **export** across that bridge. The [Kotlin regression tests](https://github.com/SchrodingersCattt/Atomaestro-Android-kiro/blob/v1.0.5/app/src/test/java/dev/mattervis/android/OperatePanelTest.kt#L163-L195) check that generation does not auto-select a candidate, that **Export selected** stays disabled until selection, and that preview leaves the loaded source snapshot unchanged. The phone walkthrough shows the complementary file-level check: export under a different name and reopen the result.
+
+## Build and implementation notes
 
 Version `1.0.5` / `versionCode 6` (Kiroween test build) names the app **Atomaestro** (launcher label and header; no "Android" in either), moves the shell to a cool gray-blue palette, compacts the viewer header, keeps the a / b / c orientation key clear of the structure and cell outline, and replaces the bundled water example with an original synthetic organic one. The `applicationId` (`dev.mattervis.android`), Kotlin package, internal theme names, signing, pip pins and the pinned MatterVis / MolCrysKit commits are unchanged. Version `1.0.4` / `versionCode 5` had renamed the display name to "Atomaestro Android"; the older MatterVis names below describe the upstream project or earlier releases.
 
