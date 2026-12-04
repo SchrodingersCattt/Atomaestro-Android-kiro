@@ -2,7 +2,7 @@
 
 **Open, inspect, and edit crystal structures on your phone. Send back a new file without changing the original.**
 
-Kiroween 2026 · Frankenstein · [Devpost entry](https://devpost.com/software/atomaestro-for-android) · [Demo video](https://www.youtube.com/watch?v=9gryY_cOVHw)
+Kiroween 2026 · Frankenstein · [Devpost entry](https://devpost.com/software/atomaestro-for-android) · [Demo video](https://www.youtube.com/watch?v=vFq5Nl9oWs4)
 
 ## Try the judge build
 
